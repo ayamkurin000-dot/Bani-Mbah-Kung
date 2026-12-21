@@ -6830,7 +6830,7 @@ body:not(.bg-themed)::after{
 
 
 /* ===== jendela pasaran: hijau zamrud, bingkai emas-perak; semua ukuran memakai --u (1/100 lebar kartu) ===== */
-#wtnBd{--u:min(calc((100vw - 24px)/100),calc((100vh - 24px)/96),4.2px);position:fixed;inset:0;z-index:20010;display:none;overflow:auto;padding:12px;background:rgba(3,20,12,.74);font-family:Georgia,'Noto Serif','Times New Roman',serif}
+#wtnBd{--u:min(calc((100vw - 24px)/100),calc((100vh - 24px)/102),4.2px);position:fixed;inset:0;z-index:20010;display:none;overflow:auto;padding:12px;background:rgba(3,20,12,.74);font-family:Georgia,'Noto Serif','Times New Roman',serif}
 #wtnBd.open{display:flex}
 #wtnBd *{box-sizing:border-box;margin:0;padding:0}
 #wtnCard{position:relative;margin:auto;flex:none;width:calc(var(--u)*100);padding:calc(var(--u)*1.1);border-radius:calc(var(--u)*9);
@@ -6857,7 +6857,7 @@ body:not(.bg-themed)::after{
   box-shadow:0 0 0 calc(var(--u)*1) #15281f,0 0 0 calc(var(--u)*1.5) #b9c2be,0 4px 8px rgba(0,0,0,.6),inset 0 2px 3px rgba(255,255,255,.5);text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #wtnX:active,#wtnSl:active{transform:scale(.92)}
 #wtnX:focus-visible,#wtnSl:focus-visible{outline:3px solid #fff;outline-offset:6px}
-.wg{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:calc(var(--u)*2.4);margin:calc(var(--u)*3) 0}
+#wtnCard .wg{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:calc(var(--u)*2.4);margin:calc(var(--u)*5.5) 0}
 #wtnCard label{display:block;width:92%;margin:0 auto calc(var(--u)*.8)!important;padding:calc(var(--u)*.9) 0!important;text-align:center;text-transform:uppercase;font-size:calc(var(--u)*3.2);font-weight:700;color:#fbf8ef;
   border-radius:99px;border:calc(var(--u)*.45) solid #dcae38;background:linear-gradient(180deg,#14764a,#05371f 55%,#032517);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.3);text-shadow:0 2px 2px #000}
 #wtnCard .pil{position:relative;height:calc(var(--u)*10.4);min-height:36px;border-radius:99px;border:calc(var(--u)*.6) solid #e3b640;
