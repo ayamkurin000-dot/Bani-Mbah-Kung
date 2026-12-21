@@ -7009,34 +7009,47 @@ body:not(.bg-themed)::after{
     if(sd.options.length!==hariDlmBulan(y,m))isiHari(hariDlmBulan(y,m),d);
     sd.value=String(d); hitung();
   }
-  function berhenti(){cancelAnimationFrame(putaran); putaran=0; res.setAttribute('aria-live','polite')}
-  function gulir(el){ if(el.animate)el.animate([{transform:'translateY(75%)',opacity:.15},{transform:'none',opacity:1}],{duration:90,easing:'ease-out'}) }
-  /* seperti counter tasbih: angka bergulir lalu melambat; tanggal berhenti dulu, disusul bulan, lalu tahun */
+  function berhenti(){clearTimeout(putaran); putaran=0; res.setAttribute('aria-live','polite')}
+  function gulir(el,arah,ms){ if(el.animate)el.animate([{transform:'translateY('+(arah*75)+'%)',opacity:.15},{transform:'none',opacity:1}],{duration:ms,easing:'ease-out'}) }
+  /* geser satu kolom angka demi angka sampai tujuan; langkah melambat menjelang berhenti */
+  function geser(el,tujuan,lama,selesai){
+    var dari=+el.value, n=Math.abs(tujuan-dari), arah=tujuan>dari?1:-1, mulai=Date.now();
+    if(!n){selesai();return}
+    (function langkah(){
+      var p=Math.min(1,(Date.now()-mulai)/lama),
+          v=dari+arah*Math.round(n*(1-Math.pow(1-p,2)));
+      if(v!==+el.value){
+        var y=+iy.value, m=+sm.value, d=+sd.value;
+        if(el===sd)d=v; else if(el===sm)m=v; else y=v;
+        setel(y,m,Math.min(d,hariDlmBulan(y,m)));
+        gulir(el,arah,Math.min(220,lama/n));
+      }
+      if(p<1)putaran=setTimeout(langkah,30); else selesai();
+    })();
+  }
+  /* tampilkan hari ini 4 detik, lalu bergeser bergantian: tanggal, bulan, tahun */
   function putar(){
     berhenti();
-    if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){setel(TH,BL,TG);return}
-    var awal=null;
-    function maju(lewat,lama,jumlah){var p=Math.min(1,lewat/lama); return Math.round(jumlah*Math.pow(1-p,3))}
-    function langkah(t){
-      if(awal===null)awal=t;
-      var w=t-awal,
-          d=((TG-1-maju(w,1800,31))%31+31)%31+1,
-          m=((BL-maju(w,2400,24))%12+12)%12,
-          y=TH-maju(w,3000,60);
-      d=Math.min(d,hariDlmBulan(y,m));
-      var lama=[sd.value,sm.value,iy.value];
-      setel(y,m,d);
-      [sd,sm,iy].forEach(function(el,i){if(el.value!==lama[i])gulir(el)});
-      if(w<3000){putaran=requestAnimationFrame(langkah);return}
+    var now=new Date(); setel(now.getFullYear(),now.getMonth(),now.getDate());
+    var diam=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    function jeda(f){putaran=setTimeout(f,500)}
+    function durasi(el,t){return Math.max(900,Math.min(2400,Math.abs(t-el.value)*260))}
+    function akhir(){
       berhenti(); setel(TH,BL,TG);
-      if(rb.animate)rb.animate([{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:450});
+      if(!diam&&rb.animate)rb.animate([{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:500});
     }
-    res.setAttribute('aria-live','off');
-    setel(TH-60,(BL+12-(24%12))%12,TG);
-    putaran=requestAnimationFrame(langkah);
+    putaran=setTimeout(function(){
+      if(diam){akhir();return}
+      res.setAttribute('aria-live','off');
+      geser(sd,TG,durasi(sd,TG),function(){jeda(function(){
+        geser(sm,BL,durasi(sm,BL),function(){jeda(function(){
+          geser(iy,TH,4000,akhir);
+        })});
+      })});
+    },4000);
   }
-  /* disentuh saat masih berputar -> langsung berhenti di tanggal tujuan */
-  function lewati(){if(putaran){berhenti(); setel(TH,BL,TG)}}
+  /* pengguna menyentuh pilihan -> animasi berhenti, pilihan diserahkan ke pengguna */
+  function lewati(){if(putaran)berhenti()}
   /* ikon kalender menampilkan tanggal & pasaran hari ini */
   var ikTgl='';
   function segarIkon(){
