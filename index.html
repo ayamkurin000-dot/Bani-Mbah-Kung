@@ -6886,10 +6886,14 @@ body:not(.bg-themed)::after{
 #wtnRes .gr::before,#wtnRes .gr::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#c2901f,transparent)}
 #wtnRes .gr i{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);transform:rotate(45deg);border:calc(var(--u)*.5) double #c2901f}
 #wtnRes .rd2{font-size:calc(var(--u)*4.1);line-height:1.35;font-weight:700;font-style:italic;text-wrap:balance}
-#wtnSl{right:calc(var(--u)*-5.6);top:calc(var(--u)*-.5);width:calc(var(--u)*13);height:calc(var(--u)*13);border:calc(var(--u)*.6) solid #e9bd42;color:#fff8dc;background:radial-gradient(circle at 38% 28%,#8dff9d,#1fae3f 45%,#05521c);
+#wtnSl{right:calc(var(--u)*-5.6);top:calc(var(--u)*-.5);width:calc(var(--u)*13);height:calc(var(--u)*13);border:calc(var(--u)*.6) solid #e9bd42;color:#fff8dc;background:radial-gradient(circle at 38% 28%,#ffc4e1,#f0479a 48%,#a80f5c);
   box-shadow:0 0 0 calc(var(--u)*1) #06331c,0 0 0 calc(var(--u)*1.6) #d9ab34,0 4px 9px rgba(0,0,0,.55),inset 0 2px 4px rgba(255,255,255,.55)}
 #wtnSl svg{width:50%;height:50%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-@media (prefers-reduced-motion:reduce){#wtnX,#wtnSl{transition:none}}
+#wtnSl{animation:wtnNapas 2.8s ease-in-out infinite}
+@keyframes wtnNapas{0%,100%{transform:scale(1);filter:drop-shadow(0 0 1px rgba(255,90,170,.3))}50%{transform:scale(1.14);filter:drop-shadow(0 0 9px #ff5fae)}}
+#wtnCard .pil{overflow:hidden}
+#wtnCard:focus{outline:none}
+@media (prefers-reduced-motion:reduce){#wtnX,#wtnSl{transition:none}#wtnSl{animation:none}}
 </style>
 
 <button type="button" id="wtnFab" aria-label="Cari hari dan pasaran Jawa dari tanggal lahir" title="Pasaran hari Jawa">
@@ -6919,7 +6923,7 @@ body:not(.bg-themed)::after{
 
 
 <div id="wtnBd" role="dialog" aria-modal="true" aria-labelledby="wtnT">
-  <div id="wtnCard">
+  <div id="wtnCard" tabindex="-1">
     <button type="button" id="wtnX" aria-label="Tutup">&times;</button>
     <div id="wtnBody">
       <div id="wtnHd"><b id="wtnT">PASARAN HARI JAWA</b><small>Weton dari tanggal lahir</small><div class="dv" aria-hidden="true"><i></i><i class="tg"></i><i></i></div></div>
@@ -6998,10 +7002,41 @@ body:not(.bg-themed)::after{
     rh.textContent=h.d+' '+HJ[h.m]+' / '+JW[h.m]+' '+h.y+'\u00a0H';
     paskan();
   }
-  function pakaiHariIni(){
-    var n=new Date(); iy.value=n.getFullYear(); sm.value=String(n.getMonth());
-    isiHari(hariDlmBulan(n.getFullYear(),n.getMonth()),n.getDate()); hitung();
+  /* tanggal tetap yang ditampilkan: 17 Agustus 1945 (bulan dihitung dari 0) */
+  var TH=1945, BL=7, TG=17, putaran=0, res=$('wtnRes');
+  function setel(y,m,d){
+    iy.value=String(y); sm.value=String(m);
+    if(sd.options.length!==hariDlmBulan(y,m))isiHari(hariDlmBulan(y,m),d);
+    sd.value=String(d); hitung();
   }
+  function berhenti(){cancelAnimationFrame(putaran); putaran=0; res.setAttribute('aria-live','polite')}
+  function gulir(el){ if(el.animate)el.animate([{transform:'translateY(75%)',opacity:.15},{transform:'none',opacity:1}],{duration:90,easing:'ease-out'}) }
+  /* seperti counter tasbih: angka bergulir lalu melambat; tanggal berhenti dulu, disusul bulan, lalu tahun */
+  function putar(){
+    berhenti();
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){setel(TH,BL,TG);return}
+    var awal=null;
+    function maju(lewat,lama,jumlah){var p=Math.min(1,lewat/lama); return Math.round(jumlah*Math.pow(1-p,3))}
+    function langkah(t){
+      if(awal===null)awal=t;
+      var w=t-awal,
+          d=((TG-1-maju(w,1800,31))%31+31)%31+1,
+          m=((BL-maju(w,2400,24))%12+12)%12,
+          y=TH-maju(w,3000,60);
+      d=Math.min(d,hariDlmBulan(y,m));
+      var lama=[sd.value,sm.value,iy.value];
+      setel(y,m,d);
+      [sd,sm,iy].forEach(function(el,i){if(el.value!==lama[i])gulir(el)});
+      if(w<3000){putaran=requestAnimationFrame(langkah);return}
+      berhenti(); setel(TH,BL,TG);
+      if(rb.animate)rb.animate([{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:450});
+    }
+    res.setAttribute('aria-live','off');
+    setel(TH-60,(BL+12-(24%12))%12,TG);
+    putaran=requestAnimationFrame(langkah);
+  }
+  /* disentuh saat masih berputar -> langsung berhenti di tanggal tujuan */
+  function lewati(){if(putaran){berhenti(); setel(TH,BL,TG)}}
   /* ikon kalender menampilkan tanggal & pasaran hari ini */
   var ikTgl='';
   function segarIkon(){
@@ -7016,9 +7051,10 @@ body:not(.bg-themed)::after{
     fab.style.top=Math.round(h.getBoundingClientRect().bottom+8)+'px';
   }
   var opener=null;
-  function buka(){opener=document.activeElement; pakaiHariIni(); bd.classList.add('open'); paskan(); sd.focus()}
-  function tutup(){bd.classList.remove('open'); pakaiHariIni(); if(opener&&opener.focus)opener.focus()}
-  isiBulan(); isiTahun(); pakaiHariIni(); segarIkon(); posisi();
+  function buka(){opener=document.activeElement; bd.classList.add('open'); putar(); $('wtnCard').focus()}
+  function tutup(){bd.classList.remove('open'); berhenti(); if(opener&&opener.focus)opener.focus()}
+  isiBulan(); isiTahun(); isiHari(31,TG); setel(TH,BL,TG);
+  [sd,sm,iy].forEach(function(el){el.addEventListener('pointerdown',lewati); el.addEventListener('keydown',lewati)}); segarIkon(); posisi();
   fab.addEventListener('click',buka);
   $('wtnX').addEventListener('click',tutup);
   bd.addEventListener('click',function(e){if(e.target===bd)tutup()});
