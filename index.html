@@ -7107,28 +7107,25 @@ body:not(.bg-themed)::after{
 
 <!-- ===== SILSILAH AHMAD TAMYIS + WARIJAH (tombol Detail) ===== -->
 <style>
-#leluhur{position:fixed;inset:0;z-index:11000;display:none;overflow:auto;background:inherit;padding:12px 14px 40px}
+#leluhur{position:fixed;inset:0;z-index:11000;display:none;overflow:hidden;background:inherit}
 #leluhur.buka{display:block}
-#leluhur .isi{max-width:440px;margin:0 auto}
-#leluhur .kembali{position:sticky;top:0;z-index:1;border:0;border-radius:20px;padding:9px 16px;background:#166534;color:#fff;font-weight:700;cursor:pointer}
-#leluhur svg{display:block;width:100%;max-width:340px;height:auto;overflow:visible}
-#leluhur .induk{margin:10px auto 0;max-width:260px}
-#leluhur ul{list-style:none;margin:0 0 0 8px;padding:0 0 0 8px;border-left:2px solid #64748b}
-#leluhur li{padding-top:8px}
-#leluhur summary{cursor:pointer;list-style:none}
-#leluhur summary::-webkit-details-marker{display:none}
-#leluhur details[open]>summary .toggle-icon{d:path("M -4,0 L 4,0")}
+#leluhur svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#leluhur svg:active{cursor:grabbing}
+#leluhur g.node{cursor:pointer}
+#leluhur .kembali{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;border:0;border-radius:20px;padding:9px 16px;background:#166534;color:#fff;font-weight:700;cursor:pointer}
 </style>
 <div id="leluhur" role="dialog" aria-modal="true" aria-label="Silsilah Ahmad Tamyis dan Warijah">
-  <div class="isi">
-    <button type="button" class="kembali">Kembali ke Mubanan</button>
-    <div class="induk"></div>
-    <div class="daftar"></div>
-  </div>
+  <svg><g class="kanvas"></g></svg>
+  <button type="button" class="kembali">Kembali ke Mubanan</button>
 </div>
 <script>
 (function () {
     const el = document.getElementById('leluhur');
+    const layar = d3.select(el).select('svg');
+    const kanvas = layar.select('.kanvas');
+    const geser = d3.zoom().scaleExtent([0.2, 2]).on('zoom', e => kanvas.attr('transform', e.transform));
+    layar.call(geser).on('dblclick.zoom', null);
+    let akar, nomorId = 0;
     // Tambah data baru di sini: n = nama, p = pasangan, k = keterangan, c = daftar anak
     function keluarga() {
         const tenggelam = 'Meninggal, tenggelam di kolam rumah Pak Abdul Adib';
@@ -7146,29 +7143,25 @@ body:not(.bg-themed)::after{
     function dariBagan(o) {
         return { n: o.name, p: o.spouse, life: o.life, k: o.extraName, mati: o.deceased, c: (o.children || []).map(dariBagan) };
     }
-    const NS = 'http://www.w3.org/2000/svg';
-    function buatSvg(box, type) {
-        const svgEl = d3.create('svg').attr('viewBox', box);
-        const node = svgEl.append('g').attr('class', 'node node-' + type + (type === 'root' ? ' node-founder' : ''));
-        return { svgEl, node };
-    }
-    // pecah keterangan panjang menjadi beberapa baris
-    function baris(t) {
-        return (t || '').match(/.{1,34}(\s|$)|\S+/g) || [];
-    }
-    function gambarKartu(tempat, o, no, type) {
-        const w = 240;
+    function barisKartu(o) {
         const rows = [{ t: o.n.toUpperCase() + (o.life ? formatLifeDisplay(o.life) : ''), s: 15, b: 900 }];
         if (o.p) rows.push({ t: '+ ' + o.p, s: 12, b: 700 });
-        baris(o.k).forEach(t => rows.push({ t: t.trim(), s: 11, b: 600 }));
-        const h = Math.max(60, rows.length * 17 + 20);
-        const { svgEl, node } = buatSvg(`-40 ${-h / 2 - 16} 308 ${h + 24}`, type);
-        tempat.append(svgEl.node());
-        drawLidahShape(node.append('g').attr('class', 'lidah-anak'), h, no, type);
+        ((o.k || '').match(/.{1,34}(\s|$)|\S+/g) || []).forEach(t => rows.push({ t: t.trim(), s: 11, b: 600 }));
+        return rows;
+    }
+    const tinggi = d => d.depth ? Math.max(60, barisKartu(d.data).length * 17 + 20) : 140;
+    const jenis = d => d.depth ? 'gen' + Math.min(d.depth, 4) : 'root';
+
+    function gambar(d) {
+        const node = d3.select(this), o = d.data, w = 240, h = tinggi(d), type = jenis(d);
+        if (d.depth) drawLidahShape(node.append('g').attr('class', 'lidah-anak'), h, d.parent.data.c.indexOf(o) + 1, type);
         drawCard(node.append('g'), w, h, type);
+        const rows = d.depth ? barisKartu(o) : ['AHMAD TAMYIS', '&', 'WARIJAH'].map(t => ({ t, s: 18, b: 900 }));
         rows.forEach((r, i) => {
-            const t = node.append('text').attr('class', 'name-life').attr('x', 14)
-                .attr('y', (i - (rows.length - 1) / 2) * 17).attr('dominant-baseline', 'middle')
+            const t = node.append('text').attr('class', 'name-life')
+                .attr('x', d.depth ? 14 : w / 2).attr('text-anchor', d.depth ? 'start' : 'middle')
+                .attr('y', (i - (rows.length - 1) / 2) * (d.depth ? 17 : 22) - (d.depth ? 0 : 10))
+                .attr('dominant-baseline', 'middle')
                 .style('font-size', r.s + 'px').style('font-weight', r.b).text(r.t);
             let f = r.s;
             while (f > 8 && t.node().getComputedTextLength() > w - 28) t.style('font-size', --f + 'px');
@@ -7178,45 +7171,57 @@ body:not(.bg-themed)::after{
         if (o.c && o.c.length) {
             const tg = node.append('g').attr('class', 'toggle-indicator').attr('transform', `translate(${w + 10},0)`);
             tg.append('circle').attr('r', 9);
-            tg.append('path').attr('class', 'toggle-icon').attr('d', 'M -4,0 L 4,0 M 0,-4 L 0,4');
+            tg.append('path').attr('class', 'toggle-icon');
         }
     }
-    function gambarInduk() {
-        const tempat = el.querySelector('.induk');
-        const { svgEl, node } = buatSvg('-4 -76 248 152', 'root');
-        tempat.replaceChildren(svgEl.node());
-        drawCard(node.append('g'), 240, 140, 'root');
-        ['AHMAD TAMYIS', '&', 'WARIJAH'].forEach((t, i) => {
-            node.append('text').attr('class', 'name-life').attr('x', 120).attr('y', -34 + i * 22)
-                .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
-                .style('font-size', '18px').style('font-weight', 900).text(t);
-        });
+
+    function tutupCabang(d) {
+        if (!d.children) return;
+        d.children.forEach(tutupCabang);
+        d._children = d.children;
+        d.children = null;
     }
-    // isi daftar ke dalam "wadah" yang sudah tampil di layar
-    function daftar(wadah, list, gen) {
-        const ul = document.createElement('ul');
-        wadah.append(ul);
-        const type = 'gen' + Math.min(gen, 4);
-        list.forEach((o, i) => {
-            const li = document.createElement('li');
-            ul.append(li);
-            if (o.c && o.c.length) {
-                const d = document.createElement('details');
-                const sum = document.createElement('summary');
-                d.append(sum);
-                li.append(d);
-                gambarKartu(sum, o, i + 1, type);
-                d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) daftar(d, o.c, gen + 1); });
-            } else gambarKartu(li, o, i + 1, type);
-        });
+    function ketuk(e, d) {
+        if (d.children) tutupCabang(d);
+        else if (d._children) {
+            // saudara lain otomatis tertutup, kecuali mode kunci dinyalakan
+            if (d.parent && lockExpandMode !== 'on') d.parent.children.forEach(x => { if (x !== d) tutupCabang(x); });
+            d.children = d._children;
+            d._children = null;
+        } else return;
+        perbarui(d);
+        arahkan(d);
+    }
+    function arahkan(d) {
+        const k = Math.min(1, Math.max(0.55, window.innerWidth / 640));
+        layar.transition().duration(500).call(geser.transform,
+            d3.zoomIdentity.translate(Math.max(50, window.innerWidth * 0.12) - d.y * k, window.innerHeight / 2 - d.x * k).scale(k));
+    }
+    function perbarui(sumber) {
+        d3.tree().nodeSize([1, 330]).separation((x, y) => (tinggi(x) + tinggi(y)) / 2 + (x.parent === y.parent ? 18 : 34))(akar);
+        const asal = `translate(${sumber.y},${sumber.x})`;
+        const garis = d3.linkHorizontal().source(l => [l.source.y + 250, l.source.x]).target(l => [l.target.y - 28, l.target.x]);
+        kanvas.selectAll('path.link').data(akar.links(), l => l.target.id)
+            .join(masuk => masuk.insert('path', 'g').attr('class', 'link').style('fill', 'none').attr('d', garis))
+            .transition().duration(400).attr('d', garis);
+        const node = kanvas.selectAll('g.node').data(akar.descendants(), d => d.id || (d.id = ++nomorId));
+        node.exit().remove();
+        const baru = node.enter().append('g')
+            .attr('class', d => 'node node-' + jenis(d) + (d.depth ? '' : ' node-founder'))
+            .attr('transform', asal).on('click', ketuk);
+        baru.each(gambar);
+        const semua = baru.merge(node);
+        semua.transition().duration(400).attr('transform', d => `translate(${d.y},${d.x})`);
+        semua.select('.toggle-icon').attr('d', d => d.children ? 'M -4,0 L 4,0' : 'M -4,0 L 4,0 M 0,-4 L 0,4');
     }
     window.bukaLeluhur = function () {
         el.classList.add('buka');
-        gambarInduk();
-        const wadah = el.querySelector('.daftar');
-        wadah.replaceChildren();
-        daftar(wadah, keluarga(), 1);
-        el.scrollTop = 0;
+        kanvas.selectAll('*').remove();
+        akar = d3.hierarchy({ n: '', c: keluarga() }, o => o.c);
+        akar.descendants().slice(1).forEach(tutupCabang);
+        akar.x = akar.y = 0;
+        perbarui(akar);
+        arahkan(akar);
         el.querySelector('.kembali').focus();
     };
     const tutup = () => el.classList.remove('buka');
