@@ -4634,6 +4634,25 @@ body.bg-dark .link { stroke: rgba(226, 232, 240, 0.8); }
             .style('fill', '#0f172a')
             .text(d => splitLineageText(d.data.name).lineage);
 
+        // ========== TOMBOL "DETAIL" DI BAWAH KARTU MUBANAN ==========
+        const detailBtn = nodeEnter.filter(d => d.data.name === 'MUBANAN BIN H. AHMAD TAMYIZ')
+            .append('g')
+            .attr('class', 'detail-btn')
+            .attr('transform', `translate(${founderCardWidth / 2},${founderCardHeight / 2 + 18})`)
+            .attr('role', 'button').attr('tabindex', 0)
+            .style('cursor', 'pointer')
+            .on('mousedown touchstart', e => e.stopPropagation(), { passive: true })
+            .on('click keydown', e => {
+                if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault(); e.stopPropagation();
+                hideRootTapHint(); hideRootPhotoFrame();
+                bukaLeluhur();
+            });
+        detailBtn.append('rect').attr('x', -38).attr('y', -13).attr('width', 76).attr('height', 26).attr('rx', 13)
+            .attr('style', 'fill:#166534!important;stroke:#fff!important;stroke-width:2px!important');
+        detailBtn.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').text('Detail')
+            .attr('style', 'fill:#fff!important;stroke:none!important;font-size:13px!important;font-weight:700');
+
         // ========== TAHUN UNTUK ROOT ==========
         nodeEnter.filter(d => d.data.name === 'MUBANAN BIN H. AHMAD TAMYIZ')
             .append('text')
@@ -7085,5 +7104,88 @@ body:not(.bg-themed)::after{
 })();
 </script>
 <!-- ===== END PASARAN HARI JAWA ===== -->
+
+<!-- ===== SILSILAH AHMAD TAMYIS + WARIJAH (tombol Detail) ===== -->
+<style>
+#leluhur{position:fixed;inset:0;z-index:11000;display:none;overflow:auto;background:#f3f7f2;color:#14291c;font-family:system-ui,sans-serif;padding:12px 14px 40px}
+#leluhur.buka{display:block}
+#leluhur .isi{max-width:560px;margin:0 auto}
+#leluhur .kembali{position:sticky;top:0;z-index:1;border:0;border-radius:20px;padding:9px 16px;background:#166534;color:#fff;font-weight:700;cursor:pointer}
+#leluhur .induk{margin:14px 0 0;padding:16px;border-radius:16px;background:#fbcfe8;text-align:center;font-size:1.15rem;font-weight:800}
+#leluhur ul{list-style:none;margin:0 0 0 10px;padding:0 0 0 14px;border-left:2px solid #86a991}
+#leluhur li{padding-top:10px}
+#leluhur .kartu{display:block;background:#fff;border:1px solid #b9cfbf;border-radius:12px;padding:10px 12px}
+#leluhur summary.kartu{cursor:pointer;list-style:none;border-color:#166534;border-width:2px}
+#leluhur summary::-webkit-details-marker{display:none}
+#leluhur .kartu b{display:block}
+#leluhur .kartu small{display:block;color:#4b6353;margin-top:2px}
+#leluhur .buka-anak{color:#166534;font-weight:700}
+#leluhur details[open]>summary .buka-anak::after{content:" (ketuk untuk menutup)";font-weight:400}
+</style>
+<div id="leluhur" role="dialog" aria-modal="true" aria-label="Silsilah Ahmad Tamyis dan Warijah">
+  <div class="isi">
+    <button type="button" class="kembali">Kembali ke Mubanan</button>
+    <div class="induk">Ahmad Tamyis + Warijah</div>
+    <div class="daftar"></div>
+  </div>
+</div>
+<script>
+(function () {
+    const el = document.getElementById('leluhur');
+    // Tambah data baru di sini: n = nama, p = pasangan, k = keterangan, c = daftar anak
+    function keluarga() {
+        const tenggelam = 'Meninggal, tenggelam di kolam rumah Pak Abdul Adib';
+        return [
+            { n: 'Rukayah', p: '.........', c: [{ n: "Sami'" }, { n: 'Suti' }, { n: 'Damiri' }, { n: 'Masroh' }] },
+            { n: 'Zaini', k: 'Meninggal pada zaman romusha (kerja paksa Jepang), masih bujang' },
+            { n: 'Rukami', p: 'Yusak', c: [{ n: 'Anak ke-1 (nama belum tercatat)', k: tenggelam }, { n: 'Anak ke-2 (nama belum tercatat)', k: tenggelam }] },
+            // Anak-cucu Mubanan diambil otomatis dari data bagan utama
+            Object.assign(dariBagan(treeData), { n: 'Mubanan', p: 'Siti Abidah' }),
+            { n: 'Surtini', p: 'Kasrin' },
+            { n: 'Abdul Muhid' },
+            { n: 'Abdul Adib' }
+        ];
+    }
+    function dariBagan(o) {
+        return { n: o.name, p: o.spouse, k: (o.life || '').replace('....', 'sekarang'), c: (o.children || []).map(dariBagan) };
+    }
+    function teks(tag, isi, cls) {
+        const e = document.createElement(tag);
+        e.textContent = isi;
+        if (cls) e.className = cls;
+        return e;
+    }
+    function daftar(list) {
+        const ul = document.createElement('ul');
+        list.forEach((o, i) => {
+            const li = document.createElement('li');
+            const punya = o.c && o.c.length;
+            const kartu = document.createElement(punya ? 'summary' : 'div');
+            kartu.className = 'kartu';
+            kartu.append(teks('b', (i + 1) + '. ' + o.n + (o.p ? ' + ' + o.p : '')));
+            if (o.k) kartu.append(teks('small', o.k));
+            if (punya) {
+                kartu.append(teks('small', 'Lihat ' + o.c.length + ' anak', 'buka-anak'));
+                const d = document.createElement('details');
+                d.append(kartu);
+                // anak baru digambar saat kartu pertama kali dibuka
+                d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(daftar(o.c)); });
+                li.append(d);
+            } else li.append(kartu);
+            ul.append(li);
+        });
+        return ul;
+    }
+    window.bukaLeluhur = function () {
+        el.querySelector('.daftar').replaceChildren(daftar(keluarga()));
+        el.classList.add('buka');
+        el.scrollTop = 0;
+        el.querySelector('.kembali').focus();
+    };
+    const tutup = () => el.classList.remove('buka');
+    el.querySelector('.kembali').addEventListener('click', tutup);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tutup(); });
+})();
+</script>
 </body>
 </html>
