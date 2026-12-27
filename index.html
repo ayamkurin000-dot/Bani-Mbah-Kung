@@ -4443,11 +4443,14 @@ body.bg-dark .link { stroke: rgba(226, 232, 240, 0.8); }
                 if (isRootNode) {
                     hideRootTapHint();
                     hideRootPhotoFrame();
+                    putarLagu('lagu-mubanan'); // ketuk = putar lagu, ketuk lagi = berhenti
                     // Tampilkan panduan geser layar 4 arah setelah shape root diketuk.
                     // Delay lebih panjang kalau ini ekspansi pertama supaya muncul setelah
                     // animasi kamera (zoom-out + geser) selesai.
                     setTimeout(showPanHint, isFirstRootExpand ? 1300 : 400);
                 }
+
+                if (d.data.name === 'SITI KHOTIMATUN') putarLagu('lagu-khotmil');
 
                 if (NO_DATA_NODES.includes(d.data.name)) {
                     showNoDataNotice(nodeSel.node());
@@ -7228,6 +7231,20 @@ body:not(.bg-themed)::after{
     el.querySelector('.kembali').addEventListener('click', tutup);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') tutup(); });
 })();
+</script>
+<!-- ===== LAGU KARTU ===== -->
+<audio id="lagu-mubanan" src="lagu/mubanan.mp3" preload="auto"></audio>
+<audio id="lagu-khotmil" src="lagu/khotmil.mp3" preload="auto"></audio>
+<script>
+function putarLagu(id) {
+    var lagu = document.getElementById(id);
+    if (!lagu) return;
+    var sedangBunyi = !lagu.paused;
+    document.querySelectorAll('audio[id^="lagu-"]').forEach(function (a) { a.pause(); a.currentTime = 0; });
+    if (sedangBunyi) return; // ketuk kartu yang sama = berhenti
+    var janji = lagu.play();
+    if (janji) janji.catch(function (e) { console.warn('Lagu gagal diputar:', lagu.src, e); });
+}
 </script>
 </body>
 </html>
