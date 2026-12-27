@@ -4450,7 +4450,8 @@ body.bg-dark .link { stroke: rgba(226, 232, 240, 0.8); }
                     setTimeout(showPanHint, isFirstRootExpand ? 1300 : 400);
                 }
 
-                if (d.data.name === 'SITI KHOTIMATUN') putarLagu('lagu-khotmil');
+                // Lagu hanya untuk anak langsung Mubanan & Siti Abidah
+                if ((treeData.children || []).includes(d.data) && LAGU_ANAK[d.data.name]) putarLagu('lagu-' + LAGU_ANAK[d.data.name]);
 
                 if (NO_DATA_NODES.includes(d.data.name)) {
                     showNoDataNotice(nodeSel.node());
@@ -7233,9 +7234,26 @@ body:not(.bg-themed)::after{
 })();
 </script>
 <!-- ===== LAGU KARTU ===== -->
-<audio id="lagu-mubanan" src="lagu/mubanan.mp3" preload="auto"></audio>
-<audio id="lagu-khotmil" src="lagu/khotmil.mp3" preload="auto"></audio>
+<audio id="lagu-mubanan" src="lagu/mubanan.mp3" preload="none"></audio>
+<audio id="lagu-mut" src="lagu/mut.mp3" preload="none"></audio>
+<audio id="lagu-luk" src="lagu/luk.mp3" preload="none"></audio>
+<audio id="lagu-jib" src="lagu/jib.mp3" preload="none"></audio>
+<audio id="lagu-zis" src="lagu/zis.mp3" preload="none"></audio>
+<audio id="lagu-sin" src="lagu/sin.mp3" preload="none"></audio>
+<audio id="lagu-rof" src="lagu/rof.mp3" preload="none"></audio>
+<audio id="lagu-kus" src="lagu/kus.mp3" preload="none"></audio>
+<audio id="lagu-khotmil" src="lagu/khotmil.mp3" preload="none"></audio>
 <script>
+var LAGU_ANAK = {
+    "MUTHOLI'AH": 'mut',
+    'SITI MASLUKHAH': 'luk',
+    'MOH. NAJIB': 'jib',
+    'NUR AZIZAH': 'zis',
+    'SITI MUHSINAH': 'sin',
+    'SITI AROFAH': 'rof',
+    'SITI KHUSNIAH': 'kus',
+    'SITI KHOTIMATUN': 'khotmil'
+};
 function putarLagu(id) {
     var lagu = document.getElementById(id);
     if (!lagu) return;
