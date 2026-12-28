@@ -7288,20 +7288,26 @@ function putarLagu(id) {
         var nama = aktif ? namaPerLagu[aktif.id] : null;
         d3.selectAll('g.node').each(function (d) {
             if (!d || !d.data) return;
-            var node = d3.select(this);
-            var nub = node.select('g.nub-merah');
+            var lidah = d3.select(this).select('g.lidah-anak'); // nub bernomor urut di kiri kartu
+            if (lidah.empty()) return;
+            var merah = lidah.select('g.nub-merah');
             var bunyi = d.data.name === nama;
-            if (bunyi === !nub.empty()) return;
-            var w = cardDims(d).w, h = cardDims(d).h;
-            // tombol +/- digeser supaya tidak menutupi nub
-            node.select('.toggle-indicator').attr('transform', 'translate(' + (w + (bunyi ? 30 : 10)) + ',0)');
-            if (!bunyi) { nub.remove(); return; }
-            var g = node.append('g').attr('class', 'nub-merah').attr('pointer-events', 'none');
-            g.append('rect').attr('x', w).attr('y', -h * 0.24).attr('width', 18).attr('height', h * 0.48)
-                .attr('rx', 5).attr('fill', '#ef1c1c').attr('stroke', '#7f1d1d').attr('stroke-width', 1)
-                .style('filter', 'drop-shadow(0 0 5px #ff2a2a)');
+            if (bunyi === !merah.empty()) return;
+            var angka = lidah.select('text.lidah-no');
+            if (!bunyi) {
+                angka.style('fill', angka.attr('data-fill') || null);
+                merah.remove();
+                return;
+            }
+            var bentuk = lidah.selectAll('path').nodes().pop();
+            if (!bentuk) return;
+            var g = lidah.insert('g', 'text.lidah-no').attr('class', 'nub-merah').attr('pointer-events', 'none');
+            g.append('path').attr('d', bentuk.getAttribute('d'))
+                .attr('fill', '#ef1c1c').attr('stroke', '#7f1d1d').attr('stroke-width', 1)
+                .style('filter', 'drop-shadow(0 0 6px #ff2a2a)');
             g.append('animate').attr('attributeName', 'opacity').attr('values', '1;0.15;1')
                 .attr('dur', '0.8s').attr('repeatCount', 'indefinite');
+            angka.attr('data-fill', angka.node().style.fill).style('fill', '#ffffff');
         });
     }
     audios.forEach(function (a) {
