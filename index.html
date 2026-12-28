@@ -7276,5 +7276,40 @@ function putarLagu(id) {
     if (janji) janji.catch(function (e) { console.warn('Lagu gagal diputar:', lagu.src, e); });
 }
 </script>
+<script>
+/* Nub baterai berkedip merah selama lagu kartu berbunyi */
+(function () {
+    var audios = Array.from(document.querySelectorAll('audio[id^="lagu-"]'));
+    var namaPerLagu = { 'lagu-mubanan': 'MUBANAN BIN H. AHMAD TAMYIZ' };
+    Object.keys(LAGU_KARTU).forEach(function (n) { namaPerLagu['lagu-' + LAGU_KARTU[n]] = n; });
+
+    function sinkronNub() {
+        var aktif = audios.find(function (a) { return !a.paused && !a.ended && a.readyState > 2; });
+        var nama = aktif ? namaPerLagu[aktif.id] : null;
+        d3.selectAll('g.node').each(function (d) {
+            if (!d || !d.data) return;
+            var node = d3.select(this);
+            var nub = node.select('g.nub-merah');
+            var bunyi = d.data.name === nama;
+            if (bunyi === !nub.empty()) return;
+            var w = cardDims(d).w, h = cardDims(d).h;
+            // tombol +/- digeser supaya tidak menutupi nub
+            node.select('.toggle-indicator').attr('transform', 'translate(' + (w + (bunyi ? 30 : 10)) + ',0)');
+            if (!bunyi) { nub.remove(); return; }
+            var g = node.append('g').attr('class', 'nub-merah').attr('pointer-events', 'none');
+            g.append('rect').attr('x', w).attr('y', -h * 0.24).attr('width', 18).attr('height', h * 0.48)
+                .attr('rx', 5).attr('fill', '#ef1c1c').attr('stroke', '#7f1d1d').attr('stroke-width', 1)
+                .style('filter', 'drop-shadow(0 0 5px #ff2a2a)');
+            g.append('animate').attr('attributeName', 'opacity').attr('values', '1;0.15;1')
+                .attr('dur', '0.8s').attr('repeatCount', 'indefinite');
+        });
+    }
+    audios.forEach(function (a) {
+        ['playing', 'pause', 'ended', 'waiting'].forEach(function (e) { a.addEventListener(e, sinkronNub); });
+    });
+    // kartu bisa digambar ulang saat cabang ditutup/dibuka
+    setInterval(sinkronNub, 400);
+})();
+</script>
 </body>
 </html>
