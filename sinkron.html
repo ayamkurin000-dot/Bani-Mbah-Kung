@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sinkron Lirik</title>
+<style>
+body{font-family:sans-serif;max-width:520px;margin:0 auto;padding:14px;background:#0b1a2f;color:#fff}
+textarea,audio,button,input{width:100%;box-sizing:border-box;margin:6px 0}
+textarea{height:200px;font-size:14px}
+button{padding:14px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#fbbf24}
+#now{min-height:70px;text-align:center;font-size:18px;white-space:pre-line}
+</style></head><body>
+<h3>Sinkron Lirik</h3>
+<p>1. Isi nama lagu. 2. Tempel lirik: baris asli, baris terjemahan di bawahnya, lalu satu baris kosong antar bait. 3. Tekan Mulai, lalu tekan Tandai tepat saat tiap bait mulai dinyanyikan.</p>
+<input id="nama" value="zim">
+<textarea id="teks" placeholder="Tempel lirik di sini"></textarea>
+<audio id="a" controls></audio>
+<button id="mulai">▶ Mulai</button>
+<div id="now"></div>
+<button id="tandai">Tandai</button>
+<button id="unduh">⬇ Unduh file .lrc</button>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var bait = [], waktu = [];
+function tampil() {
+    $('now').textContent = waktu.length < bait.length
+        ? 'Berikutnya (' + (waktu.length + 1) + '/' + bait.length + '):\n' + bait[waktu.length].join('\n')
+        : 'Selesai. Tekan Unduh.';
+}
+$('mulai').onclick = function () {
+    bait = $('teks').value.trim().split(/\r?\n\s*\r?\n/).map(function (b) {
+        return b.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    }).filter(function (b) { return b.length; });
+    if (!bait.length) { $('now').textContent = 'Tempel lirik dulu.'; return; }
+    waktu = [];
+    $('a').src = 'lagu/' + $('nama').value.trim() + '.mp3';
+    $('a').play().catch(function () { $('now').textContent = 'File lagu tidak bisa diputar. Cek namanya.'; });
+    tampil();
+};
+$('tandai').onclick = function () {
+    if (waktu.length < bait.length) { waktu.push($('a').currentTime); tampil(); }
+};
+$('unduh').onclick = function () {
+    if (!waktu.length) return;
+    var out = waktu.map(function (t, i) {
+        var m = Math.floor(t / 60), d = (t % 60).toFixed(2);
+        if (d < 10) d = '0' + d;
+        return bait[i].map(function (x) { return '[' + (m < 10 ? '0' : '') + m + ':' + d + ']' + x; }).join('\n');
+    }).join('\n') + '\n';
+    var l = document.createElement('a');
+    l.href = URL.createObjectURL(new Blob([out], { type: 'text/plain' }));
+    l.download = $('nama').value.trim() + '.lrc';
+    l.click();
+};
+</script>
+</body></html>

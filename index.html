@@ -7317,5 +7317,74 @@ function putarLagu(id) {
     setInterval(sinkronNub, 400);
 })();
 </script>
+<!-- ===== BINGKAI LIRIK (isi dari lagu/<nama>.lrc) ===== -->
+<style>
+#lirik-box{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;z-index:100000;
+  background:rgba(8,20,38,.94);border:2px solid #fbbf24;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.5);color:#fff;display:none}
+#lirik-box.tampil{display:block}
+#lirik-isi{height:28vh;overflow-y:auto;padding:10vh 16px;text-align:center;scroll-behavior:smooth}
+#lirik-isi div{margin:0 0 14px;opacity:.4;transition:opacity .3s,transform .3s;font:600 15px/1.35 sans-serif}
+#lirik-isi small{display:block;font-weight:400;font-size:12px;color:#cbd5e1}
+#lirik-isi div.aktif{opacity:1;transform:scale(1.07);color:#fde047}
+#lirik-tutup{position:absolute;top:6px;right:8px;background:#334155;color:#fff;border:0;border-radius:50%;width:28px;height:28px;font-size:16px}
+</style>
+<div id="lirik-box"><button id="lirik-tutup" type="button" aria-label="Tutup lirik">×</button><div id="lirik-isi"></div></div>
+<script>
+(function () {
+    var box = document.getElementById('lirik-box'), isi = document.getElementById('lirik-isi');
+    var aktif = null, baris = [], indeks = -1;
+
+    // Format LRC: [menit:detik] teks. Waktu yang sama = baris kedua (terjemahan).
+    function baca(teks) {
+        var hasil = [];
+        teks.split(/\r?\n/).forEach(function (l) {
+            var m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+            if (!m) return;
+            var t = +m[1] * 60 + +m[2], akhir = hasil[hasil.length - 1];
+            if (akhir && akhir.t === t) akhir.arti.push(m[3].trim());
+            else hasil.push({ t: t, teks: m[3].trim(), arti: [] });
+        });
+        return hasil.sort(function (a, b) { return a.t - b.t; });
+    }
+    function tutup() { box.classList.remove('tampil'); }
+    function buka(audio) {
+        aktif = audio; baris = []; indeks = -1; isi.textContent = ''; tutup();
+        fetch('lagu/' + audio.id.replace('lagu-', '') + '.lrc')
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (teks) {
+                if (aktif !== audio || audio.paused) return;
+                baris = baca(teks);
+                if (!baris.length) return; // lagu tanpa lirik: bingkai tidak muncul
+                isi.textContent = '';
+                baris.forEach(function (b) {
+                    var d = document.createElement('div');
+                    d.textContent = b.teks || '♪';
+                    b.arti.forEach(function (a) { var s = document.createElement('small'); s.textContent = a; d.appendChild(s); });
+                    b.el = d; isi.appendChild(d);
+                });
+                box.classList.add('tampil'); isi.scrollTop = 0; indeks = -1; ikuti();
+            })
+            .catch(function () {});
+    }
+    function ikuti() {
+        if (!aktif || !baris.length) return;
+        var i = -1;
+        while (i + 1 < baris.length && baris[i + 1].t <= aktif.currentTime) i++;
+        if (i === indeks) return;
+        if (baris[indeks]) baris[indeks].el.classList.remove('aktif');
+        indeks = i;
+        if (i < 0) return;
+        var el = baris[i].el;
+        el.classList.add('aktif');
+        isi.scrollTop = el.offsetTop - isi.offsetTop - (isi.clientHeight - el.offsetHeight) / 2;
+    }
+    document.querySelectorAll('audio[id^="lagu-"]').forEach(function (a) {
+        a.addEventListener('play', function () { buka(a); });
+        a.addEventListener('timeupdate', function () { if (a === aktif) ikuti(); });
+        ['pause', 'ended'].forEach(function (e) { a.addEventListener(e, function () { if (a === aktif && a.paused) tutup(); }); });
+    });
+    document.getElementById('lirik-tutup').addEventListener('click', tutup);
+})();
+</script>
 </body>
 </html>
