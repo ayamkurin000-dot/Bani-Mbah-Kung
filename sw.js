@@ -2,8 +2,8 @@
    - Halaman & berkas situs sendiri -> jaringan dulu (data silsilah selalu terbaru), cadangan dari cache saat offline.
    - Pustaka D3 (d3js.org)          -> cache dulu, supaya tetap jalan tanpa internet.
    Naikkan VERSI setiap ada perubahan agar cache lama dibuang. */
-var VERSI = 'bk-v35';
-var INTI = ['./', 'index.html', 'manifest.webmanifest', 'logo/ikon-192.png', 'logo/ikon-512.png', 'lagu/mubanan.mp3', 'lagu/mut.mp3', 'lagu/luk.mp3', 'lagu/jib.mp3', 'lagu/zis.mp3', 'lagu/sin.mp3', 'lagu/rof.mp3', 'lagu/kus.mp3', 'lagu/khotmil.mp3', 'lagu/zim.mp3', 'lagu/zim.lrc', 'lagu/amil.mp3', 'lagu/likah.mp3', 'lagu/alby.mp3', 'lagu/rima.mp3', 'lagu/febri.mp3', 'lagu/nada.mp3', 'lagu/tholib.mp3', 'lagu/rozi.mp3', 'lagu/diyah.mp3'];
+var VERSI = 'bk-v36';
+var INTI = ['./', 'index.html', 'manifest.webmanifest', 'logo/ikon-192.png', 'logo/ikon-512.png', 'lagu/mubanan.mp3', 'lagu/mut.mp3', 'lagu/luk.mp3', 'lagu/jib.mp3', 'lagu/zis.mp3', 'lagu/sin.mp3', 'lagu/rof.mp3', 'lagu/kus.mp3', 'lagu/khotmil.mp3', 'lagu/zim.mp3', 'lagu/zim.lrc', 'lagu/amil.mp3', 'lagu/likah.mp3', 'lagu/alby.mp3', 'lagu/rima.mp3', 'lagu/febri.mp3', 'lagu/nada.mp3', 'lagu/tholib.mp3', 'lagu/rozi.mp3', 'lagu/diyah.mp3', 'lagu/kamila.mp3', 'lagu/najma.mp3', 'lagu/ahmad.mp3', 'lagu/alfi.mp3', 'lagu/rosida.mp3', 'lagu/rega.mp3', 'lagu/renno.mp3'];
 var D3 = 'https://d3js.org/d3.v7.min.js';
 
 self.addEventListener('install', function (e) {
